@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KineCards MI" />
+  <title>KineCards MI</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="robots" content="noindex">
+  <meta name="claude:search" content="Application de révision en français : fiches et QCM d'anatomie du bassin, du sacrum, du pied et de muscles de la cuisse, avec répétition espacée, boosters de cartes, défi chrono et classeur. Thème sombre, pensée pour téléphone.">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --mythic: #ec4899;
+      --epic: #a855f7;
+      --rare: #3b82f6;
+      --common: #64748b;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 17, 32, 0.88);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; flex-direction: column; }
+    .brand strong { font-size: 1rem; letter-spacing: 0.2px; }
+    .brand span { font-size: 0.75rem; color: var(--muted); }
+
+    .hud { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .alert-banner {
+      display: none;
+      margin: 12px 16px 0;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      background: linear-gradient(90deg, rgba(34, 197, 94, 0.2), rgba(56, 189, 248, 0.2));
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .alert-banner.visible { display: flex; }
+
+    main { max-width: 980px; margin: 0 auto; padding: 16px; }
+
+    section.view { display: none; }
+    section.view.active { display: block; }
+
+    .card-box {
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    h1, h2, h3 { margin: 0 0 8px; }
+    p { margin: 0 0 10px; color: var(--muted); line-height: 1.5; }
+
+    .hero {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(168, 85, 247, 0.14));
+      border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--accent); color: #061224; border-color: transparent; }
+    button.success { background: var(--accent-2); color: #052e16; border-color: transparent; }
+    button.small { padding: 6px 10px; font-size: 0.82rem; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .booster-compact {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      max-width: 440px;
+      margin: 0 auto 16px;
+    }
+    .booster-metric { display: flex; flex-direction: column; }
+    .booster-metric span { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .booster-metric strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+
+    .reveal-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .flashcard {
+      width: 100%;
+      max-width: 420px;
+      min-height: 330px;
+      border-radius: 20px;
+      border: 2px solid var(--border);
+      background: linear-gradient(160deg, #1e293b, #0f172a);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+      touch-action: pan-y;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .flashcard.face-down {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(56, 189, 248, 0.12),
+        rgba(56, 189, 248, 0.12) 10px,
+        rgba(15, 23, 42, 0.95) 10px,
+        rgba(15, 23, 42, 0.95) 20px
+      );
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(148, 163, 184, 0.18);
+    }
+    .rarity-Mythique { border-color: var(--mythic); }
+    .rarity-Épique { border-color: var(--epic); }
+    .rarity-Rare { border-color: var(--rare); }
+    .rarity-Commun { border-color: var(--common); }
+
+    .palpation-box {
+      background: rgba(56, 189, 248, 0.1);
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: #e2e8f0;
+      margin-top: 8px;
+    }
+
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    input, select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+
+    .body-svg-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .choice-btn.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.18); }
+    .choice-btn.correct { border-color: var(--accent-2); background: rgba(34, 197, 94, 0.22); }
+    .choice-btn.wrong { border-color: #ef4444; background: rgba(239, 68, 68, 0.22); }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(11, 17, 32, 0.95);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px;
+      gap: 4px;
+    }
+    nav.bottom-nav button {
+      border-radius: 10px;
+      padding: 8px 4px;
+      font-size: 0.75rem;
+      background: transparent;
+      border-color: transparent;
+    }
+    nav.bottom-nav button.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--accent);
+    }
+
+    :root { color-scheme: dark; }
+    button { min-height: 44px; font-size: 0.95rem; font-family: inherit; }
+    input, select { min-height: 44px; font-size: 16px; max-width: 100%; }
+    h1 { font-size: 1.5rem; line-height: 1.2; } h2 { font-size: 1.15rem; }
+    .row, .tags { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .tags { justify-content: space-between; margin-bottom: 10px; }
+    .hud { flex-wrap: nowrap; gap: 5px; } #view-chrono .hud { flex-wrap: wrap; }
+    header .pill { padding: 6px 8px; font-size: 0.75rem; }
+    .q { display: block; font-size: 1.1rem; line-height: 1.4; margin-bottom: 12px; }
+    .fb { margin-top: 8px; }
+    .choice-btn { line-height: 1.35; font-weight: 500; }
+    .choice-btn:disabled { opacity: 0.55; } .choice-btn.correct:disabled, .choice-btn.wrong:disabled { opacity: 1; }
+    .flashcard { justify-content: flex-start; text-align: left; min-height: 260px; }
+    .palpation-box { line-height: 1.5; font-size: 0.95rem; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+    #bodypic svg { display: block; height: min(46vh, 380px); }
+    .body-svg-wrap small, .comp { color: var(--muted); } .comp { display: block; margin-top: 8px; }
+    .prog { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; margin-top: 12px; }
+    .prog div { grid-column: 1 / 3; height: 8px; border-radius: 9px; background: var(--panel-2); overflow: hidden; }
+    .prog i { display: block; height: 100%; background: var(--accent-2); }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><strong>KineCards MI</strong><span>Bassin, sacrum, pied · Bloc 1</span></div>
+    <div class="hud"><div class="pill" id="hud-atp"></div><div class="pill" id="hud-boosters"></div><div class="pill" id="hud-collection"></div></div>
+  </header>
+  <div class="alert-banner" id="booster-alert">
+    <strong>Booster gratuit prêt !</strong>
+    <div class="row"><button class="success small" data-go="boosters">Ouvrir</button><button class="small" data-act="dismiss">OK</button></div>
+  </div>
+  <main>
+    <section id="view-home" class="view active">
+      <div class="card-box hero">
+        <h1>À revoir aujourd'hui : <span id="home-due"></span></h1>
+        <p id="home-sub"></p>
+        <div class="row"><button class="primary" data-go="study" data-game="srs">Réviser</button><button class="success" data-act="chrono">Défi Chrono (60 s)</button><button data-go="boosters">Booster</button></div>
+      </div>
+      <div class="card-box" id="install" hidden><h2>Installer sur l'écran d'accueil</h2><p id="install-how"></p><button class="primary" id="install-btn" hidden>Installer l'application</button></div>
+      <div class="card-box"><h2>Ma progression</h2><div id="home-progress"></div></div>
+    </section>
+    <section id="view-boosters" class="view">
+      <div class="booster-compact">
+        <div class="booster-metric"><span>Prochain gratuit</span><strong id="booster-timer"></strong></div>
+        <div class="booster-metric" style="text-align:right"><span>Boosters dispos</span><strong id="booster-stock"></strong></div>
+      </div>
+      <div class="card-box" style="text-align:center">
+        <div class="row" style="justify-content:center;margin-bottom:12px">
+          <select id="booster-type" aria-label="Type de booster"><option value="mix">Booster mixte</option><option value="os">Booster Os du bassin &amp; pied</option><option value="mu">Booster Muscles</option><option value="pa">Booster Palpatoire</option></select>
+          <button class="primary" id="btn-open-booster" data-act="open">Ouvrir (5 cartes)</button>
+          <button id="btn-craft" data-act="craft">Acheter un booster (120 ATP)</button>
+        </div>
+        <div id="reveal-area"></div>
+      </div>
+    </section>
+    <section id="view-study" class="view">
+      <div class="card-box"><h2>Salle d'étude</h2><div class="filters" id="minigame-list"></div></div>
+      <div class="card-box" id="minigame-stage"></div>
+    </section>
+    <section id="view-chrono" class="view">
+      <div class="card-box">
+        <h2>Défi Chrono</h2>
+        <div class="hud" style="margin-bottom:12px"><span class="pill" id="chrono-time">⏱ 60 s</span><span class="pill" id="chrono-score">Score : 0</span><span class="pill" id="chrono-streak">Série : x1</span><span class="pill" id="chrono-best"></span></div>
+        <button class="success" data-act="chrono">Lancer / relancer</button>
+        <div id="chrono-stage" style="margin-top:14px"><p>Le chrono se met en pause quand la correction s'affiche.</p></div>
+      </div>
+    </section>
+    <section id="view-binder" class="view">
+      <div class="card-box">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>Classeur</h2><button class="small" id="btn-recycle" data-act="recycle"></button></div>
+        <div class="filters"><input id="search-input" type="search" placeholder="Rechercher…" aria-label="Rechercher" /><select id="subject-filter" aria-label="Chapitre"></select></div>
+        <p id="binder-count"></p>
+        <div class="grid-2" id="binder-grid"></div>
+      </div>
+    </section>
+  </main>
+  <nav class="bottom-nav">
+    <button class="active" data-go="home">Accueil</button><button data-go="boosters">Boosters</button><button data-go="study">Étude</button><button data-go="chrono">Chrono</button><button data-go="binder">Classeur</button>
+  </nav>
+  <script>
+// [chapitre, difficulté 1-4, question, bonne réponse, [3 leurres], explication?, complément?]
+const OC="Os coxal", SC="Sacrum & Coccyx", PI="Pied & Arches", MU="Muscles", PA="Anatomie palpatoire";
+const COURSE = [
+[OC,1,"L'os coxal est-il pair ou impair ?","Pair et asymétrique",["Impair et symétrique","Pair et symétrique","Impair et asymétrique"],"Il y en a un de chaque côté, et un os coxal isolé n'a pas de plan de symétrie."],
+[OC,1,"Quels sont les 3 os qui forment l'os coxal ?","Ilium, ischium et pubis",["Ilium, sacrum et pubis","Ischium, coccyx et ilium","Pubis, fémur et ischium"],"Ils fusionnent en Y dans l'acétabulum."],
+[OC,2,"Où les 3 os de l'os coxal fusionnent-ils en Y ?","Dans l'acétabulum",["Dans le foramen obturé","Sur la crête iliaque","À la symphyse pubienne"]],
+[OC,2,"Quelle est la forme de l'os coxal ?","Os plat à torsion hélicoïdale",["Os long à double courbure","Os court à torsion hélicoïdale","Os plat en pyramide"]],
+[OC,1,"Avec quoi l'os coxal s'articule-t-il à la symphyse pubienne ?","L'os coxal controlatéral",["La tête du fémur","L'aileron du sacrum","L'apex du coccyx"]],
+[OC,1,"Quelle surface de l'os coxal s'articule avec le sacrum ?","La surface auriculaire",["La surface semi-lunaire","La surface quadrilatère","La fosse iliaque"],"C'est l'articulation sacro-iliaque."],
+[OC,1,"Quelle partie de l'os coxal s'articule avec le fémur ?","L'acétabulum",["Le foramen obturé","La surface auriculaire","La tubérosité ischiatique"],"C'est l'articulation coxo-fémorale."],
+[OC,2,"Comment orienter un os coxal ?","Crête iliaque en haut, pubis en avant",["Crête iliaque en haut, pubis en arrière","Crête iliaque en bas, pubis en avant","Crête iliaque en avant, pubis en haut"],"La symphyse pubienne se place dans le plan médiosagittal."],
+[OC,1,"Quel repère forme l'angle antéro-supérieur de l'os coxal ?","L'EIAS",["L'EIPS","L'EIAI","L'épine sciatique"]],
+[OC,1,"Quel repère forme l'angle postéro-supérieur de l'os coxal ?","L'EIPS",["L'EIAS","L'EIPI","L'épine pubienne"]],
+[OC,1,"Quel repère forme l'angle antéro-inférieur de l'os coxal ?","Le pubis et sa symphyse",["La tubérosité ischiatique","L'EIAI","L'épine sciatique"]],
+[OC,1,"Quel repère forme l'angle postéro-inférieur de l'os coxal ?","La tubérosité ischiatique",["Le pubis","L'EIPI","L'épine sciatique"]],
+[OC,2,"Quelle est la forme de la crête iliaque ?","En S italique",["En Y","En demi-lune","En V inversé"],"Une concavité antéro-médiale, puis une concavité postéro-latérale."],
+[OC,3,"Dans quel sens regarde la concavité antérieure de la crête iliaque ?","Médialement",["Latéralement","Vers le haut","Vers le bas"],"Concavité antéro-médiale, puis postéro-latérale."],
+[OC,3,"Quels muscles s'insèrent sur les 3 lèvres de la crête iliaque ?","Oblique externe, oblique interne et transverse",["Petit, moyen et grand glutéal","Iliaque, psoas et droit de l'abdomen","Obturateur externe, obturateur interne et iliaque"],"Ce sont les muscles larges de l'abdomen."],
+[OC,3,"Quel muscle s'insère sur la lèvre externe de la crête iliaque ?","L'oblique externe",["L'oblique interne","Le transverse","L'iliaque"]],
+[OC,3,"Quel muscle s'insère sur la lèvre intermédiaire de la crête iliaque ?","L'oblique interne",["L'oblique externe","Le transverse","Le petit glutéal"]],
+[OC,3,"Quel muscle s'insère sur la lèvre interne de la crête iliaque ?","Le transverse",["L'oblique externe","L'oblique interne","Le moyen glutéal"]],
+[OC,3,"Quel ordre suit le bord postérieur de l'os coxal, de haut en bas ?","EIPS, EIPI, grande échancrure, épine sciatique, petite échancrure",["EIPI, EIPS, petite échancrure, épine sciatique, grande échancrure","EIPS, EIPI, petite échancrure, épine sciatique, grande échancrure","EIPS, grande échancrure, EIPI, épine sciatique, petite échancrure"],"Il se termine à la tubérosité ischiatique."],
+[OC,2,"Qu'est-ce qui sépare la grande et la petite échancrure sciatique ?","L'épine sciatique",["L'EIPI","La tubérosité ischiatique","L'EIPS"]],
+[OC,3,"Quel ligament s'insère sur l'épine sciatique ?","Le ligament sacro-épineux",["Le ligament sacro-tubéral","Le ligament inguinal","Le ligament ilio-fémoral"]],
+[OC,3,"Quel ligament relie le sacrum à la tubérosité ischiatique ?","Le ligament sacro-tubéral",["Le ligament sacro-épineux","Le ligament inguinal","Le ligament pubo-fémoral"],"À ne pas confondre avec le sacro-épineux, qui va à l'épine sciatique.",1],
+[OC,2,"Où se trouve l'échancrure innommée postérieure ?","Entre l'EIPS et l'EIPI",["Entre l'EIAS et l'EIAI","Entre l'EIPI et l'épine sciatique","Entre l'épine sciatique et l'ischium"]],
+[OC,2,"Qu'est-ce qui forme le bord inférieur de l'os coxal ?","Les branches ischio-pubiennes",["Les lignes glutéales","La ligne arquée","Les lèvres de la crête iliaque"],"Branche inférieure du pubis + branche de l'ischium."],
+[OC,3,"Quelle est la forme de la surface symphysaire du pubis ?","Ovale à grand axe vertical",["Ovale à grand axe transversal","Circulaire et plane","Triangulaire à base supérieure"],"Attention au piège : l'articulation sacro-coccygienne est ovale à grand axe transversal."],
+[OC,3,"Quel ordre suit le bord antérieur de l'os coxal, de haut en bas ?","EIAS, EIAI, éminence ilio-pubienne, pecten, épine pubienne",["EIAI, EIAS, éminence ilio-pubienne, pecten, épine pubienne","EIAS, EIAI, pecten, éminence ilio-pubienne, épine pubienne","EIAS, éminence ilio-pubienne, EIAI, épine pubienne, pecten"],"L'échancrure innommée se place entre l'EIAS et l'EIAI."],
+[OC,2,"À quoi servent les 3 lignes glutéales ?","Délimiter les insertions des muscles glutéaux",["Délimiter le grand et le petit bassin","Fixer les muscles de l'abdomen","Fixer la membrane obturatrice"]],
+[OC,3,"Quelles sont les 3 lignes glutéales ?","Inférieure, antérieure et postérieure",["Supérieure, moyenne et inférieure","Externe, intermédiaire et interne","Médiale, latérale et postérieure"]],
+[OC,1,"Sur quelle face de l'os coxal se trouvent les lignes glutéales ?","La face exopelvienne",["La face endopelvienne","Le bord antérieur","Le bord inférieur"]],
+[OC,4,"Où s'insère le petit glutéal sur l'aile iliaque ?","Entre les lignes glutéales inférieure et antérieure",["Entre les lignes glutéales antérieure et postérieure","En arrière de la ligne glutéale postérieure","En dessous de la ligne glutéale inférieure"],null,1],
+[OC,4,"Où s'insère le moyen glutéal sur l'aile iliaque ?","Entre les lignes glutéales antérieure et postérieure",["Entre les lignes glutéales inférieure et antérieure","En arrière de la ligne glutéale postérieure","En dessous de la ligne glutéale inférieure"],null,1],
+[OC,4,"Où s'insère le grand glutéal sur l'aile iliaque ?","En arrière de la ligne glutéale postérieure",["Entre les lignes glutéales antérieure et postérieure","Entre les lignes glutéales inférieure et antérieure","En avant de la ligne glutéale antérieure"],null,1],
+[OC,2,"Quel type d'articulation est la coxo-fémorale ?","Énarthrose (sphéroïde)",["Ginglyme (trochléenne)","Symphyse","Trochoïde (à pivot)"]],
+[OC,1,"Combien de degrés de liberté a l'articulation coxo-fémorale ?","3",["1","2","4"]],
+[OC,2,"Quelle est la partie articulaire de l'acétabulum ?","La surface semi-lunaire",["La fosse acétabulaire","L'incisure acétabulaire","La surface quadrilatère"]],
+[OC,2,"Comment s'appelle l'anneau qui borde l'acétabulum ?","Le labrum (limbe acétabulaire)",["Le ménisque acétabulaire","La membrane obturatrice","Le pecten du pubis"]],
+[OC,2,"Qu'est-ce qui ferme le foramen obturé ?","La membrane obturatrice",["Le labrum acétabulaire","Le ligament inguinal","Le ligament sacro-épineux"]],
+[OC,2,"Quels muscles s'insèrent sur la membrane obturatrice ?","Obturateur externe et obturateur interne",["Iliaque et psoas","Petit et moyen glutéal","Oblique externe et transverse"]],
+[OC,2,"Quelle ligne sépare le grand et le petit bassin ?","La ligne arquée",["La ligne glutéale antérieure","La ligne âpre","La ligne glutéale inférieure"]],
+[OC,2,"Où se situe le petit bassin par rapport à la ligne arquée ?","En dessous",["Au-dessus","En avant","En dehors"]],
+[OC,1,"Quel muscle s'insère dans la fosse iliaque ?","Le muscle iliaque",["Le grand psoas","L'obturateur interne","Le moyen glutéal"]],
+[OC,3,"Sous quel ligament le muscle iliaque rejoint-il le psoas ?","Le ligament inguinal",["Le ligament sacro-épineux","Le ligament patellaire","Le ligament sacro-tubéral"]],
+[OC,2,"Où se termine le muscle ilio-psoas ?","Sur le petit trochanter",["Sur le grand trochanter","Sur la ligne âpre","Sur la tubérosité tibiale"]],
+[OC,3,"À quoi correspond la surface quadrilatère ?","Au fond de l'acétabulum, vu de l'intérieur",["À l'articulation avec le sacrum","À l'insertion du muscle iliaque","À la face latérale de l'aile iliaque"]],
+[OC,2,"Comment décrire la mobilité de l'articulation sacro-iliaque ?","Peu mobile",["Très mobile, à 3 degrés de liberté","Totalement fusionnée dès la naissance","Mobile en rotation uniquement"]],
+[SC,1,"Le sacrum est-il pair ou impair ?","Impair et symétrique",["Pair et asymétrique","Impair et asymétrique","Pair et symétrique"]],
+[SC,1,"De combien de vertèbres fusionnées est fait le sacrum ?","5 (S1 à S5)",["3 (S1 à S3)","4 (S1 à S4)","6 (S1 à S6)"]],
+[SC,2,"Quelle est la forme du sacrum ?","Pyramide quadrangulaire",["Os plat hélicoïdal","Cône à base inférieure","Cylindre aplati"]],
+[SC,2,"De combien de vertèbres est fait le coccyx ?","3 à 5",["1 à 2","6 à 7","Toujours 5"]],
+[SC,3,"Quelle est la forme de l'articulation sacro-coccygienne ?","Ovale à grand axe transversal",["Ovale à grand axe vertical","Sphéroïde à 3 degrés de liberté","En demi-lune ouverte en bas"],"Le coccyx s'articule avec l'apex du sacrum."],
+[SC,2,"Quel relief saille à l'avant de la base du sacrum ?","Le promontoire",["Le hiatus sacré","La crête sacrale médiane","La corne sacrée"]],
+[SC,2,"Quels éléments trouve-t-on sur la base du sacrum ?","Corps de S1, promontoire, processus articulaires supérieurs, ailerons",["Hiatus sacré, cornes sacrées, apex et corps de S5","Crête médiane, gouttières sacrées, crêtes latérales et hiatus","Lignes transversales, apex, foramens antérieurs et cornes"]],
+[SC,2,"Que contient le canal sacré ?","La queue de cheval",["La moelle épinière","Le nerf fémoral","Le muscle piriforme"],"La moelle épinière s'arrête plus haut."],
+[SC,2,"À quel niveau la moelle épinière s'arrête-t-elle, selon le cours ?","L2",["L5","S2","T10"]],
+[SC,2,"Combien de paires de foramens sacrés antérieurs y a-t-il ?","4",["3","5","6"],"5 vertèbres fusionnées laissent 4 espaces."],
+[SC,1,"Quelle est la courbure de la face antérieure du sacrum ?","Concave",["Convexe","Plane","En S italique"]],
+[SC,1,"Quelle est la courbure de la face postérieure du sacrum ?","Convexe",["Concave","Plane","En S italique"]],
+[SC,3,"Où se trouvent les lignes transversales du sacrum ?","Sur la face antérieure",["Sur la face postérieure","Sur la base","Dans le canal sacré"]],
+[SC,4,"Quel ordre suit la face postérieure du sacrum, du milieu vers le côté ?","Crête médiane, gouttière, crête intermédiaire, foramens, crête latérale",["Crête médiane, foramens, crête intermédiaire, gouttière, crête latérale","Crête latérale, gouttière, crête intermédiaire, foramens, crête médiane","Gouttière, crête médiane, foramens, crête intermédiaire, crête latérale"]],
+[SC,2,"Qu'est-ce qui encadre le hiatus sacré ?","Les cornes sacrées",["Les ailerons sacrés","Les crêtes latérales","Les processus articulaires supérieurs"]],
+[SC,1,"Où se trouve le hiatus sacré ?","À l'extrémité inférieure du sacrum",["Sur la base du sacrum","Sur la face antérieure du sacrum","Sur l'aileron du sacrum"]],
+[PI,1,"Combien d'arches plantaires compte le pied ?","3",["1","2","5"]],
+[PI,2,"Quelles sont les arches du pied ?","Médiale, latérale et antérieure",["Médiale, latérale et postérieure","Antérieure, moyenne et postérieure","Supérieure, inférieure et latérale"]],
+[PI,2,"Où se trouve l'arche antérieure du pied ?","Entre les têtes métatarsiennes",["Entre le calcanéus et le talus","Entre les deux malléoles","Entre les phalanges distales"]],
+[PI,1,"Quel est l'autre nom de l'arche interne du pied ?","L'arche médiale",["L'arche latérale","L'arche antérieure","L'arche distale"]],
+[PI,2,"Quelles structures amortissent les chocs dans le pied ?","Le fascia plantaire et les ligaments",["Le ligament patellaire et les ménisques","La membrane obturatrice et le labrum","Le tractus ilio-tibial et le tendon quadricipital"]],
+[PI,1,"Quels sont les rôles du pied cités dans le cours ?","Équilibre, adaptation au sol et amortissement",["Équilibre, extension du genou et amortissement","Rotation de hanche et adaptation au sol","Protection de la queue de cheval et équilibre"]],
+[PA,2,"Où chercher les cornes du sacrum et le hiatus sacré ?","Juste au-dessus du pli interfessier",["Juste sous l'EIAS","Au milieu de la crête iliaque","En dehors du grand trochanter"],"À environ 1 travers de doigt au-dessus du pli : deux petites butées osseuses encadrent un creux. Décubitus ventral ou assis."],
+[PA,1,"Où palper le coccyx ?","Dans le prolongement du hiatus sacré, vers le bas",["Au-dessus de la base du sacrum","En dehors de l'EIPS","En avant de la tubérosité ischiatique"],"Décubitus ventral. Petite pièce osseuse mobile, souvent sensible."],
+[PA,3,"Peut-on palper directement la grande échancrure sciatique ?","Non, elle est trop profonde",["Oui, juste sous la peau","Oui, en pince bidigitale","Non, elle est cachée par le pubis"],"Décubitus ventral. La distance exacte en travers de doigts est à compléter avec ton cours."],
+[PA,1,"Comment palper l'EIAS ?","Suivre la crête iliaque vers l'avant, puis pincer",["Suivre la crête iliaque vers l'arrière, puis pincer","Descendre le long de la face interne de cuisse","Remonter depuis le pli interfessier"],"Prise bidigitale entre pouce et index, en décubitus dorsal ou debout."],
+[PA,2,"Où chercher l'EIAI ?","En profondeur, sous l'EIAS",["En surface, au-dessus de l'EIAS","En profondeur, sous l'EIPS","En surface, sur le pubis"],"À environ 4 travers de doigts sous l'EIAS. Une légère antéversion du bassin aide."]
+];
+const MUSCLES = [
+{id:"droit_femoral",name:"Droit fémoral",view:"anterior",w:13,d:"M158,92 C156,160 146,230 138,282",
+ ins:"EIAI et sillon supra-acétabulaire → patella, puis tubérosité tibiale",inn:"Nerf fémoral (L2, L3, L4)",mv:["Flexion de hanche","Extension de genou"],
+ palp:"Sur le dos, jambe tendue : le patient écrase ta main sous son genou. La corde musculaire descend au milieu de la cuisse, entre les vastes, jusqu'à la patella."},
+{id:"carre_femoral",name:"Carré fémoral",view:"posterior",w:15,d:"M133,139 L163,132",
+ ins:"Tubérosité ischiatique (bord latéral) → crête intertrochantérique",inn:"Nerf du carré fémoral (L4, L5, S1)",mv:["Rotation latérale de hanche","Adduction de hanche"],
+ palp:"Sur le ventre, genou plié à 90° : doigts entre la tubérosité ischiatique et le grand trochanter, puis résiste à la rotation latérale."},
+{id:"tfl",name:"Tenseur du fascia lata",view:"anterior",w:11,d:"M167,73 C176,100 178,128 175,152",thin:"M175,152 C172,215 164,270 154,308",
+ ins:"EIAS et partie antérieure de la crête iliaque → tractus ilio-tibial, puis tubercule de Gerdy",inn:"Nerf glutéal supérieur (L4, L5, S1)",mv:["Abduction de hanche","Flexion de hanche","Rotation médiale de hanche"],
+ palp:"À plat ou en pince, juste sous l'EIAS, sur le côté externe de la cuisse. Il se tend en rotation médiale de hanche."},
+{id:"court_adducteur",name:"Court adducteur",view:"anterior",w:13,d:"M121,122 L157,168",
+ ins:"Corps et branche inférieure du pubis → partie supérieure de la ligne âpre",inn:"Nerf obturateur (L2, L3, L4)",mv:["Adduction de hanche","Flexion de hanche"],
+ palp:"Sur le dos, hanche et genou légèrement fléchis : en profondeur, en haut de la face interne de la cuisse."},
+{id:"gracile",name:"Gracile",view:"anterior",w:7,d:"M115,124 C113,195 119,270 129,326",
+ ins:"Corps et branche inférieure du pubis → face médiale du tibia (patte d'oie)",inn:"Nerf obturateur (L2, L3)",mv:["Adduction de hanche","Flexion de genou","Rotation médiale de genou"],
+ palp:"Une fine corde le long du bord interne de la cuisse, jusqu'à la patte d'oie. Elle ressort en adduction résistée."},
+{id:"vaste_medial",name:"Vaste médial",view:"anterior",w:15,d:"M155,168 C142,212 125,252 131,284",
+ ins:"Ligne intertrochantérique et lèvre médiale de la ligne âpre → bord médial de la patella",inn:"Nerf fémoral (L2, L3, L4)",mv:["Extension de genou","Stabilisation médiale de la patella"],
+ palp:"Juste au-dessus et en dedans de la patella. Il descend plus bas que le vaste latéral."}
+];
+const $ = id => document.getElementById(id);
+const FREE_MS = 10 * 60 * 1000, MAX_B = 10, KEY = "kinecards_mi_v2", DAY = 864e5;
+const BOX_DAYS = [0, 1, 3, 7, 16, 35];
+const CHAPTERS = [OC, SC, PI, MU, PA];
+const RAR = ["Commun", "Rare", "Épique", "Mythique"];
+const shuffle = a => { const c = [...a]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// L'identifiant d'une fiche dépend de sa question : on peut en ajouter sans perdre la progression.
+const hash = s => { let h = 5381; for (const ch of s) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0; return "c" + h.toString(36); };
+const mk = (s, l, q, a, d, x, comp) => ({ id: hash(q), s, r: RAR[l - 1], q, a, d, x: x || "", comp: !!comp });
+const others = (key, m) => shuffle([...new Set(MUSCLES.map(x => x[key]))].filter(v => v !== m[key])).slice(0, 3);
+const CARDS = COURSE.map(c => mk(...c)).concat(MUSCLES.flatMap(m => [
+  mk(MU, 3, `Insertions du muscle ${m.name} ?`, m.ins, others("ins", m), "", 1),
+  mk(MU, 2, `Innervation du muscle ${m.name} ?`, m.inn, others("inn", m), "", 1),
+  mk(MU, 2, `Actions du muscle ${m.name} ?`, m.mv.join(", "), shuffle(MUSCLES.filter(x => x !== m)).slice(0, 3).map(x => x.mv.join(", ")), "", 1),
+  mk(PA, 3, `Comment palper le muscle ${m.name} ?`, m.palp, shuffle(MUSCLES.filter(x => x !== m)).slice(0, 3).map(x => x.palp), "", 1)
+]));
+const BY_ID = Object.fromEntries(CARDS.map(c => [c.id, c]));
+
+let state = load();
+function load() {
+  const base = { atp: 150, boosters: 5, last: Date.now(), owned: {}, srs: {}, best: 0, alert: false };
+  try {
+    const v2 = JSON.parse(localStorage.getItem(KEY)); if (v2) return { ...base, ...v2 };
+    const v1 = JSON.parse(localStorage.getItem("kinecards_mi_v1"));
+    if (v1) return { ...base, atp: v1.atp ?? 150, boosters: v1.boosters ?? 5, last: v1.lastFreeTickAt || Date.now(), best: v1.chronoBest || 0 };
+  } catch {}
+  return base;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+function atp(n) { state.atp += n; save(); hud(); }
+
+/* ---------- Répétition espacée ---------- */
+const isDue = c => state.srs[c.id] && state.srs[c.id].due <= Date.now();
+const isNew = c => !state.srs[c.id];
+function grade(c, ok) {
+  const box = ok ? Math.min(5, (state.srs[c.id]?.box || 0) + 1) : 0;
+  state.srs[c.id] = { box, due: Date.now() + (ok ? BOX_DAYS[box] * DAY : 6e4) };
+  save();
+}
+// Un QCM raté ramène la fiche dans les révisions ; un QCM réussi ne la fait pas avancer (la chance compte trop).
+function miss(c) { grade(c, false); }
+
+/* ---------- Bandeau et accueil ---------- */
+function tick() {
+  const now = Date.now();
+  if (state.boosters >= MAX_B) { state.last = now; return; }
+  const n = Math.floor(Math.max(0, now - state.last) / FREE_MS);
+  if (n > 0) { state.boosters = Math.min(MAX_B, state.boosters + n); state.last += n * FREE_MS; state.alert = true; save(); }
+}
+function hud() {
+  tick();
+  const own = CARDS.filter(c => state.owned[c.id]).length;
+  $("hud-atp").textContent = `⚡ ${state.atp}`;
+  $("hud-boosters").textContent = `📦 ${state.boosters}/${MAX_B}`;
+  $("hud-collection").textContent = `🃏 ${own}/${CARDS.length}`;
+  $("booster-stock").textContent = `${state.boosters} / ${MAX_B}`;
+  $("btn-open-booster").disabled = state.boosters <= 0;
+  $("btn-craft").disabled = state.atp < 120 || state.boosters >= MAX_B;
+  const s = Math.ceil(Math.max(0, FREE_MS - (Date.now() - state.last)) / 1000);
+  $("booster-timer").textContent = state.boosters >= MAX_B ? "Plein" : `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  $("booster-alert").classList.toggle("visible", state.alert);
+  $("chrono-best").textContent = `🏆 Record : ${state.best}`;
+  const dup = Object.values(state.owned).reduce((t, n) => t + Math.max(0, n - 1), 0);
+  $("btn-recycle").textContent = dup ? `Recycler ${dup} doublon${dup > 1 ? "s" : ""} (+${dup * 15} ATP)` : "Aucun doublon";
+  $("btn-recycle").disabled = !dup;
+  const due = CARDS.filter(isDue).length, fresh = CARDS.filter(isNew).length;
+  $("home-due").textContent = due;
+  $("home-sub").textContent = `${fresh} fiche${fresh > 1 ? "s" : ""} pas encore vue${fresh > 1 ? "s" : ""} sur ${CARDS.length}. Record Chrono : ${state.best}.`;
+}
+function renderHome() {
+  $("home-progress").innerHTML = CHAPTERS.map(ch => {
+    const l = CARDS.filter(c => c.s === ch), k = l.filter(c => (state.srs[c.id]?.box || 0) >= 3).length;
+    return `<div class="prog"><span>${ch}</span><b>${k}/${l.length}</b><div><i style="width:${k / l.length * 100}%"></i></div></div>`;
+  }).join("") + `<p style="margin-top:10px">Une fiche est acquise après 3 révisions réussies de suite.</p>`;
+}
+function go(name, game) {
+  if (name !== "chrono") stopChrono();
+  document.querySelectorAll("section.view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.go === name));
+  if (name === "home") renderHome();
+  if (name === "binder") renderBinder();
+  if (name === "study") launch(game || "srs");
+  hud(); window.scrollTo(0, 0);
+}
+
+/* ---------- Composant QCM ---------- */
+function mcq(box, q, good, bad, done, opts = {}) {
+  const list = shuffle([good, ...bad]);
+  box.innerHTML = `<strong class="q">${q}</strong><div class="opts"></div><div class="fb" aria-live="polite"></div>`;
+  const wrap = box.querySelector(".opts"), fb = box.querySelector(".fb");
+  list.forEach(o => {
+    const b = document.createElement("button");
+    b.className = "choice-btn"; b.textContent = o; b.dataset.ok = o === good ? 1 : 0;
+    b.onclick = () => {
+      const ok = o === good;
+      wrap.querySelectorAll("button").forEach(z => { z.disabled = true; if (z.dataset.ok === "1") z.classList.add("correct"); });
+      if (!ok) b.classList.add("wrong");
+      fb.innerHTML = `<p><strong>${ok ? "Juste." : "Raté : la bonne réponse est en vert."}</strong> ${opts.x || ""}</p>`;
+      const next = () => done(ok);
+      opts.onAnswer?.(ok);
+      if (opts.fast && ok) return void setTimeout(next, 350);
+      const n = document.createElement("button"); n.className = "primary"; n.textContent = "Suivant →"; n.onclick = next; fb.append(n);
+      n.scrollIntoView({ block: "nearest" });
+    };
+    wrap.append(b);
+  });
+}
+
+/* ---------- Salle d'étude ---------- */
+const GAMES = [["srs", "Révision espacée"], ["qcm", "QCM du cours"], ["body", "Corps Mystère"], ["palp", "QCM palpatoire"]];
+let game = "srs", lastId = null;
+function launch(id) {
+  game = id;
+  $("minigame-list").innerHTML = GAMES.map(([g, l]) => `<button class="small ${g === id ? "primary" : ""}" data-game="${g}">${l}</button>`).join("");
+  ({ srs, qcm: () => quiz(c => c.s !== PA), palp: () => quiz(c => c.s === PA), body: newBody })[id]();
+}
+function srs() {
+  const st = $("minigame-stage"), due = CARDS.filter(isDue), fresh = CARDS.filter(isNew);
+  const pool = due.length ? due : fresh;
+  if (!pool.length) { st.innerHTML = `<h3>Tout est à jour</h3><p>Aucune fiche à revoir pour l'instant. Reviens plus tard ou lance un QCM.</p>`; return; }
+  const c = pool.length > 1 ? pick(pool.filter(x => x.id !== lastId)) : pool[0]; lastId = c.id;
+  st.innerHTML = `<div class="tags"><span class="badge">${c.s}</span><span class="badge">${due.length} à revoir · ${fresh.length} nouvelles</span></div><strong class="q">${c.q}</strong><div class="fb"><p>Réponds dans ta tête, puis vérifie.</p><button class="primary">Voir la réponse</button></div>`;
+  st.querySelector(".fb button").onclick = () => {
+    const fb = st.querySelector(".fb");
+    fb.innerHTML = `<div class="palpation-box"><strong>${c.a}</strong>${c.x ? "<br>" + c.x : ""}</div><div class="row" style="margin-top:12px"><button data-r="0">À revoir</button><button class="success" data-r="1">Je savais (+5 ATP)</button></div>`;
+    fb.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { const ok = b.dataset.r === "1"; grade(c, ok); if (ok) atp(5); hud(); srs(); });
+  };
+}
+function quiz(filter) {
+  const pool = CARDS.filter(c => filter(c) && c.id !== lastId), c = pick(pool); lastId = c.id;
+  mcq($("minigame-stage"), c.q, c.a, c.d, () => quiz(filter), { x: c.x, onAnswer: ok => ok ? atp(10) : miss(c) });
+}
+
+/* ---------- Corps Mystère ---------- */
+let bm, step, bview, lastM;
+const cardFor = i => CARDS.find(c => c.q === [`Insertions du muscle ${bm.name} ?`, `Innervation du muscle ${bm.name} ?`, `Actions du muscle ${bm.name} ?`][i]);
+function newBody() { bm = pick(MUSCLES.filter(m => m !== lastM)); lastM = bm; step = 0; bview = bm.view; renderBody(); }
+function svg() {
+  const post = bview === "posterior", show = bview === bm.view;
+  const flesh = `<path d="M110,60 L172,62 C186,96 190,150 176,214 C170,250 160,276 160,300 C166,330 158,360 154,392 L126,392 C124,360 116,330 120,300 C121,250 112,190 111,134 Z"/>`;
+  const bone = `<path d="M110,112 L118,116 L132,140 L140,120 L158,92 L167,70 L150,56 L128,74 L110,82"/><circle cx="149" cy="106" r="10"/><path d="M156,108 L172,110 L166,132 L146,276 M156,120 L132,276 M130,276 h20 v14 h-20 z M128,298 h26 l-6,24 v68 h-10 v-68 z"/>` + (post ? "" : `<circle cx="139" cy="287" r="7.5"/>`);
+  const mid = post ? `<path d="M96,60 L124,60 L110,112 Z"/>` : `<path d="M96,56 L124,56 L110,96 Z"/>`;
+  const mir = `transform="translate(220 0) scale(-1 1)"`;
+  return `<svg viewBox="20 40 180 356" role="img" aria-label="Bassin et cuisses, muscle à identifier en rose">
+    <g fill="#263449" stroke="#475569">${flesh}<g ${mir}>${flesh}</g></g>
+    <g fill="#cbd5e1" fill-opacity=".25" stroke="#cbd5e1" stroke-width="1.3" stroke-linejoin="round">${bone}<g ${mir}>${bone}</g>${mid}</g>
+    ${show ? `<g fill="none" stroke="#ec4899" stroke-linecap="round" stroke-opacity=".85">${bm.thin ? `<path d="${bm.thin}" stroke-width="3"/>` : ""}<path d="${bm.d}" stroke-width="${bm.w}"/></g>` : ""}
+  </svg>`;
+}
+function drawBody() {
+  $("bodypic").innerHTML = svg();
+  $("bodycap").textContent = `Vue ${bview === "anterior" ? "antérieure" : "postérieure"}` + (bview === bm.view ? "" : " : le muscle est sur l'autre face");
+}
+function renderBody() {
+  $("minigame-stage").innerHTML = `<div class="body-svg-wrap"><div id="bodypic"></div><small id="bodycap"></small><div class="row"><button class="small" id="flip">Changer de vue</button><button class="small" id="other">Autre muscle</button></div></div><div id="bodyq"></div>`;
+  drawBody();
+  $("flip").onclick = () => { bview = bview === "anterior" ? "posterior" : "anterior"; drawBody(); };
+  $("other").onclick = newBody;
+  bodyQ();
+}
+function bodyQ() {
+  const box = $("bodyq"), next = () => { step++; bodyQ(); };
+  if (step === 0) return mcq(box, "1/4 · Quel est ce muscle ?", bm.name, others("name", bm), next, { onAnswer: ok => ok && atp(15) });
+  if (step < 3) {
+    const k = step === 1 ? "ins" : "inn", c = cardFor(step - 1);
+    return mcq(box, step === 1 ? `2/4 · Insertions : ${bm.name}` : `3/4 · Innervation : ${bm.name}`, bm[k], others(k, bm), next, { onAnswer: ok => ok ? atp(15) : miss(c) });
+  }
+  const all = [...new Set(MUSCLES.flatMap(m => m.mv))], choices = shuffle([...bm.mv, ...shuffle(all.filter(v => !bm.mv.includes(v))).slice(0, 3)]), sel = new Set();
+  box.innerHTML = `<strong class="q">4/4 · Actions : ${bm.name} (plusieurs réponses)</strong><div class="opts"></div><div class="fb"><button class="success" disabled>Valider</button></div>`;
+  const wrap = box.querySelector(".opts"), fb = box.querySelector(".fb"), val = fb.firstChild;
+  choices.forEach(v => {
+    const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = v; b.setAttribute("aria-pressed", "false");
+    b.onclick = () => { sel.has(v) ? sel.delete(v) : sel.add(v); b.classList.toggle("selected", sel.has(v)); b.setAttribute("aria-pressed", sel.has(v)); val.disabled = !sel.size; };
+    wrap.append(b);
+  });
+  val.onclick = () => {
+    const ok = sel.size === bm.mv.length && bm.mv.every(v => sel.has(v));
+    wrap.querySelectorAll("button").forEach(b => { b.disabled = true; b.classList.remove("selected"); if (bm.mv.includes(b.textContent)) b.classList.add("correct"); else if (sel.has(b.textContent)) b.classList.add("wrong"); });
+    ok ? atp(30) : miss(cardFor(2));
+    fb.innerHTML = `<p><strong>${ok ? "Juste (+30 ATP)." : "Incomplet ou faux : les bonnes actions sont en vert."}</strong></p><div class="palpation-box"><strong>Palpation :</strong> ${bm.palp}</div><button class="primary" style="margin-top:12px">Muscle suivant →</button>`;
+    fb.querySelector("button").onclick = newBody;
+  };
+}
+
+/* ---------- Boosters ---------- */
+let pack = [], pi = 0, shown = false;
+const POOLS = { mix: () => true, os: c => [OC, SC, PI].includes(c.s), mu: c => c.s === MU, pa: c => c.s === PA };
+const WEIGHT = { Commun: 60, Rare: 25, "Épique": 11, Mythique: 4 };
+function openBooster() {
+  tick(); if (state.boosters <= 0) return;
+  if (state.boosters >= MAX_B) state.last = Date.now();
+  state.boosters--; state.alert = false;
+  const pool = CARDS.filter(POOLS[$("booster-type").value]);
+  pack = Array.from({ length: 5 }, () => {
+    const rs = RAR.filter(r => pool.some(c => c.r === r)); let t = Math.random() * rs.reduce((s, r) => s + WEIGHT[r], 0);
+    const r = rs.find(x => (t -= WEIGHT[x]) < 0) || rs[0];
+    const c = pick(pool.filter(x => x.r === r)); state.owned[c.id] = (state.owned[c.id] || 0) + 1; return c;
+  });
+  pi = 0; shown = false; save(); hud(); reveal();
+}
+function reveal() {
+  const a = $("reveal-area");
+  if (!pack.length) { a.innerHTML = `<p>Ouvre un booster pour découvrir 5 fiches, une par une.</p>`; return; }
+  if (pi >= pack.length) { a.innerHTML = `<p><strong>Booster terminé.</strong> Les 5 fiches sont dans ton classeur.</p>`; return; }
+  const c = pack[pi];
+  a.innerHTML = `<div class="reveal-stage"><span class="badge">Carte ${pi + 1} / 5</span><div class="flashcard rarity-${c.r}" id="fc"><div class="tags"><span class="badge">${c.s}</span><span class="badge">${c.r}</span></div><h3>${c.q}</h3>${shown ? `<div class="palpation-box"><strong>${c.a}</strong>${c.x ? "<br>" + c.x : ""}</div>` : `<p>Essaie de répondre, puis touche la carte.</p>`}</div><button class="primary" id="fcb">${shown ? "Carte suivante →" : "Retourner"}</button></div>`;
+  const next = () => { pi++; shown = false; reveal(); }, flip = () => { shown = true; reveal(); };
+  $("fcb").onclick = shown ? next : flip;
+  if (!shown) $("fc").onclick = flip;
+  else { let x = 0; $("fc").addEventListener("touchstart", e => x = e.touches[0].clientX, { passive: true }); $("fc").addEventListener("touchend", e => { if (Math.abs(e.changedTouches[0].clientX - x) > 55) next(); }); }
+}
+
+/* ---------- Chrono ---------- */
+let timer = null, left = 60, score = 0, streak = 0, paused = false;
+function stopChrono() { if (timer) { clearInterval(timer); timer = null; $("chrono-stage").innerHTML = "<p>Manche interrompue.</p>"; } }
+const mult = () => 1 + Math.min(1.5, streak * .25);
+function startChrono() {
+  go("chrono"); clearInterval(timer); left = 60; score = 0; streak = 0; paused = false; $("chrono-time").textContent = "⏱ 60 s";
+  timer = setInterval(() => {
+    if (paused) return;
+    $("chrono-time").textContent = `⏱ ${--left} s`;
+    if (left > 0) return;
+    clearInterval(timer); timer = null;
+    const rec = score > state.best; if (rec) state.best = score;
+    const g = Math.floor(score / 2); atp(g);
+    $("chrono-stage").innerHTML = `<h3>${rec ? "Nouveau record !" : "Temps écoulé"}</h3><p>Score : <strong>${score}</strong> · Gain : <strong>+${g} ATP</strong></p>`;
+  }, 1000);
+  chronoQ();
+}
+function chronoQ() {
+  if (!timer) return; paused = false;
+  $("chrono-score").textContent = `Score : ${score}`; $("chrono-streak").textContent = `Série : x${mult()}`;
+  // Les longs textes de palpation sont exclus : trop lents à lire contre la montre.
+  const c = pick(CARDS.filter(c => c.id !== lastId && c.a.length < 60 && c.d.every(d => d.length < 70))); lastId = c.id;
+  mcq($("chrono-stage"), c.q, c.a, c.d, chronoQ, { x: c.x, fast: true, onAnswer: ok => { paused = true; if (ok) { streak++; score += Math.round(10 * mult()); } else { streak = 0; miss(c); } } });
+}
+
+/* ---------- Classeur ---------- */
+const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function renderBinder() {
+  const q = norm($("search-input").value.trim()), s = $("subject-filter").value;
+  const l = CARDS.filter(c => (s === "all" || c.s === s) && (!q || norm(c.q + " " + (state.owned[c.id] ? c.a : "")).includes(q)));
+  $("binder-count").textContent = `${l.length} fiche${l.length > 1 ? "s" : ""}, dont ${l.filter(c => state.owned[c.id]).length} obtenue(s) en booster.`;
+  $("binder-grid").innerHTML = l.map(c => { const n = state.owned[c.id] || 0; return `<div class="card-box rarity-${c.r}" style="margin:0"><div class="tags"><span class="badge">${c.s}</span><span class="badge">${n ? "x" + n : "Verrouillée"}</span></div><strong>${c.q}</strong>${n ? `<div class="palpation-box">${c.a}${c.x ? "<br>" + c.x : ""}</div>` : ""}${c.comp ? `<small class="comp">Complément, hors transcription du cours</small>` : ""}</div>`; }).join("") || "<p>Aucune fiche trouvée.</p>";
+}
+
+/* ---------- Démarrage ---------- */
+const ACT = {
+  dismiss() { state.alert = false; save(); hud(); }, open: openBooster, chrono: startChrono,
+  craft() { if (state.atp < 120 || state.boosters >= MAX_B) return; state.atp -= 120; state.boosters++; save(); hud(); },
+  recycle() { let n = 0; for (const k in state.owned) { n += state.owned[k] - 1; state.owned[k] = 1; } atp(n * 15); renderBinder(); }
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.go) go(b.dataset.go, b.dataset.game); else if (b.dataset.game) launch(b.dataset.game); else if (b.dataset.act) ACT[b.dataset.act]();
+});
+$("subject-filter").innerHTML = `<option value="all">Tous les chapitres</option>` + CHAPTERS.map(c => `<option>${c}</option>`).join("");
+$("search-input").oninput = $("subject-filter").onchange = renderBinder;
+document.addEventListener("visibilitychange", hud); setInterval(hud, 1000);
+reveal(); renderHome(); hud();
+
+/* ---------- Installation et hors ligne ---------- */
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+navigator.storage?.persist?.().catch(() => {});
+if (!matchMedia("(display-mode: standalone)").matches && !navigator.standalone) {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  $("install").hidden = false;
+  $("install-how").textContent = ios ? "Dans Safari : bouton Partager, puis « Sur l'écran d'accueil »." : "Dans Chrome : menu ⋮, puis « Ajouter à l'écran d'accueil ».";
+  let ask; addEventListener("beforeinstallprompt", e => { e.preventDefault(); ask = e; $("install-btn").hidden = false; $("install-how").textContent = "L'application s'ouvrira en plein écran, même sans connexion."; });
+  $("install-btn").onclick = async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; $("install-btn").hidden = true; };
+  addEventListener("appinstalled", () => $("install").hidden = true);
+}
+  </script>
+</body>
+</html>
